@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ru" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f3ed">
+<meta name="description" content="Still — спокойная числовая головоломка. В своём ритме.">
+<title>2048 — Still</title>
+<script>
+  try {
+    const mode = JSON.parse(localStorage.getItem('still-2048-v1'))?.themeMode;
+    const dark = mode === 'night' || (mode !== 'day' && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'night' : 'day';
+  } catch {
+    document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+  }
+</script>
+<style>
+:root{color-scheme:light;--bg:#f7f3ed;--ink:#352d27;--muted:#6d5e51;--line:#ded2c4;--panel:#f0e8dc;--board:#d8c6b3;--empty:#e6d7c7;--paper:#fffbf5;--accent:#905d46;--button:#75513f;--buttonink:#fff8ee;--shadow:0 10px 32px #59423312;--gap:10px;--ease:cubic-bezier(.22,.75,.25,1)}
+:root[data-theme="night"]{color-scheme:dark;--bg:#26221f;--ink:#f5e8da;--muted:#cfb9a6;--line:#5d4c40;--panel:#352a24;--board:#4c382d;--empty:#5b4538;--paper:#3c2f27;--accent:#dfaf8b;--button:#d4a582;--buttonink:#38281f;--shadow:0 10px 32px #0b08072e}
+*{box-sizing:border-box}html{min-height:100%;background:var(--bg)}body{margin:0;color:var(--ink);background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:16px;line-height:1.5;transition:background .3s,color .3s;min-height:100dvh;-webkit-font-smoothing:antialiased}button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}button:disabled{cursor:default;opacity:.4}
+.app{max-width:500px;margin:0 auto;padding:clamp(22px,3.5vh,36px) 24px 18px}.header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:16px}.wordmark{font-size:17px;letter-spacing:.17em;font-weight:650}.themes{display:flex;align-items:center;background:var(--panel);padding:3px;border-radius:100px;border:1px solid var(--line);gap:2px}.theme{background:transparent;border:0;border-radius:100px;min-height:44px;padding:0 10px;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.82rem;font-weight:600;transition:background .22s,color .22s}.theme .icon{width:16px;height:16px}.theme[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px #0000000c}.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:23px 0 22px}.intro h1{font-size:clamp(57px,13vw,80px);font-weight:600;letter-spacing:-.055em;line-height:.95;margin:0;font-variant-numeric:lining-nums tabular-nums}.period{color:var(--accent)}.tagline{font-size:15px;color:var(--muted);margin:0 0 3px;white-space:nowrap;letter-spacing:-.02em}.scores{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.score{padding:12px 15px 10px;background:var(--panel);border:1px solid var(--line);border-radius:11px;position:relative;overflow:hidden}.score-label{display:block;color:var(--muted);font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:600}.score strong{display:block;font-size:29px;letter-spacing:-.045em;line-height:1.2;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}.gain{position:absolute;color:var(--accent);font-size:13px;right:12px;bottom:12px;font-weight:600;pointer-events:none;animation:gain .65s var(--ease) both}@keyframes gain{from{opacity:1;transform:translateY(4px)}to{opacity:0;transform:translateY(-17px)}}
+.board{position:relative;aspect-ratio:1;background:var(--board);border-radius:16px;padding:var(--gap);box-shadow:var(--shadow);touch-action:none;user-select:none;-webkit-user-select:none;outline-offset:4px;transition:background .3s}.surface{position:relative;width:100%;height:100%;--size:calc((100% - 3 * var(--gap)) / 4);display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:var(--gap)}.cell{background:var(--empty);border-radius:9px;transition:background .3s}.tiles{position:absolute;inset:0;pointer-events:none}.tile{position:absolute;left:calc(var(--c) * (var(--size) + var(--gap)));top:calc(var(--r) * (var(--size) + var(--gap)));width:var(--size);height:var(--size);border-radius:9px;display:grid;place-items:center;background:var(--tile);color:var(--tileink);font-weight:650;font-size:clamp(22px,7.2vw,37px);letter-spacing:-.035em;font-variant-numeric:lining-nums tabular-nums;transition:background .3s,color .3s;will-change:transform;box-shadow:0 1px 1px #00000008}.tile[data-digits="4"]{font-size:clamp(17px,5.6vw,30px)}.tile[data-digits="5"],.tile[data-digits="6"]{font-size:clamp(13px,4.4vw,24px)}.tile[data-v="2"]{--tile:#f7f0e7;--tileink:#514239}.tile[data-v="4"]{--tile:#eee0cb;--tileink:#514239}.tile[data-v="8"]{--tile:#e0c2a6;--tileink:#4a372c}.tile[data-v="16"]{--tile:#cda68b;--tileink:#422e24}.tile[data-v="32"]{--tile:#c0947d;--tileink:#36251d}.tile[data-v="64"]{--tile:#a96c57;--tileink:#fff8ed}.tile[data-v="128"]{--tile:#b4a17b;--tileink:#342b20}.tile[data-v="256"]{--tile:#8d795c;--tileink:#fff9ed}.tile[data-v="512"]{--tile:#6d715d;--tileink:#fff9ec}.tile[data-v="1024"]{--tile:#78604d;--tileink:#fff9ed}.tile[data-v="2048"]{--tile:#4f4134;--tileink:#fff5e7}.tile{--tile:#42372e;--tileink:#fff5e7}
+[data-theme="night"] .tile[data-v="2"]{--tile:#65564a;--tileink:#f4e5d4}[data-theme="night"] .tile[data-v="4"]{--tile:#786555;--tileink:#fff2df}[data-theme="night"] .tile[data-v="8"]{--tile:#967b64;--tileink:#231b16}[data-theme="night"] .tile[data-v="16"]{--tile:#ac896e;--tileink:#2b211c}[data-theme="night"] .tile[data-v="32"]{--tile:#b77f67;--tileink:#2b211c}[data-theme="night"] .tile[data-v="64"]{--tile:#c58d72;--tileink:#2b211c}[data-theme="night"] .tile[data-v="128"]{--tile:#b9a37e;--tileink:#2b211c}[data-theme="night"] .tile[data-v="256"]{--tile:#cab38c;--tileink:#2b211c}[data-theme="night"] .tile[data-v="512"]{--tile:#8c9880;--tileink:#25251e}[data-theme="night"] .tile[data-v="1024"]{--tile:#d4a978;--tileink:#2b211c}[data-theme="night"] .tile[data-v="2048"]{--tile:#f0d0a3;--tileink:#2b211c}[data-theme="night"] .tile:not([data-v="2"]):not([data-v="4"]):not([data-v="8"]):not([data-v="16"]):not([data-v="32"]):not([data-v="64"]):not([data-v="128"]):not([data-v="256"]):not([data-v="512"]):not([data-v="1024"]):not([data-v="2048"]){--tile:#f0d0a3;--tileink:#2b211c}
+.tile.spawn{animation:appear .19s var(--ease) both}.tile.merge{animation:merge .23s var(--ease) both}@keyframes appear{from{opacity:0;transform:scale(.93)}to{opacity:1;transform:scale(1)}}@keyframes merge{0%{transform:scale(.92)}55%{transform:scale(1.035)}100%{transform:scale(1)}}
+.actions{display:flex;align-items:center;gap:8px;margin-top:14px}.btn{border:1px solid var(--line);background:transparent;border-radius:9px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 15px;font-size:14px;font-weight:600;transition:background .2s,transform .15s}.btn:not(:disabled):active{transform:scale(.97)}.btn.secondary:not(:disabled):hover{background:var(--panel)}.btn.primary{flex:1;background:var(--button);color:var(--buttonink);border-color:var(--button)}.btn.primary:hover{filter:brightness(1.08)}.btn.secondary{flex:1}.btn.help{flex:0 0 48px;padding:10px 13px}.status{display:flex;justify-content:space-between;align-items:center;margin-top:19px;color:var(--muted);font-size:13px;gap:8px}.control-hint{display:flex;align-items:center;gap:7px}.control-hint svg{width:16px;height:16px}.mobilehint{display:none}
+.overlay{position:absolute;inset:var(--gap);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:10px;background:var(--paper);padding:22px;text-align:center;z-index:3;box-shadow:0 4px 24px #00000018}.overlay[hidden]{display:none}.overlay small,.modal small{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.15em;text-transform:uppercase}.overlay h2,.modal h2{font-size:clamp(23px,6vw,34px);font-weight:600;letter-spacing:-.035em;line-height:1.1;margin:0}.overlay p,.modal p{font-size:15px;margin:0;color:var(--muted);max-width:280px}.overlay .btn{flex:none;width:100%;max-width:230px}.modal{border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);padding:26px;width:calc(100% - 36px);max-width:370px;box-shadow:0 16px 60px #00000020}.modal::backdrop{background:#241b1466}.modal h2{margin:12px 0}.modal p{max-width:none;margin-bottom:20px}.modal .actions{margin-top:24px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (pointer:coarse){.mobilehint{display:inline}.desktophint{display:none}}@media(max-width:650px){.app{padding-top:20px}.intro{margin:18px 0}.intro h1{font-size:clamp(56px,13vw,70px)}.header{padding-bottom:12px}.status{margin-top:14px}}@media(max-width:380px){:root{--gap:8px}.app{padding:20px 16px}.intro{margin:20px 0 18px}.tagline{font-size:14px}.score{padding:10px 12px}.score-label{font-size:11px}.status{font-size:12px}.btn{padding-inline:10px}}@media(min-width:650px) and (max-height:820px){.app{max-width:456px;padding-top:22px}.intro{margin:17px 0 16px}.intro h1{font-size:65px}.status{margin-top:14px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.header-tools{display:flex;align-items:center;gap:8px}
+.theme{min-width:44px}
+.fullscreen{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--ink)}
+.fullscreen:hover{background:var(--paper)}
+.fullscreen .exit-icon,.fullscreen[aria-pressed="true"] .expand-icon{display:none}
+.fullscreen[aria-pressed="true"] .exit-icon{display:block}
+html[data-expanded] .app,
+html:fullscreen .app{
+  max-width:min(760px,max(450px,calc(100dvh - 200px)));
+  padding-top:clamp(12px,2.4vh,24px);
+}
+html[data-expanded] body{min-height:100dvh}
+:is(html[data-expanded], html:fullscreen) .app{
+  padding-inline:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));
+}
+@media (orientation:landscape) and (max-height:600px) and (min-width:560px){
+  :is(html[data-expanded], html:fullscreen) .app{
+    display:grid;
+    grid-template-columns:minmax(0,320px) min(51vw,calc(100dvh - 88px));
+    grid-template-areas:"header header" "intro board" "scores board" "actions board" "status board";
+    align-content:start;
+    gap:0 20px;
+    max-width:860px;
+  }
+  :is(html[data-expanded], html:fullscreen) .header{grid-area:header;margin-bottom:12px;padding-bottom:8px}
+  :is(html[data-expanded], html:fullscreen) .intro{grid-area:intro;margin:0 0 12px}
+  :is(html[data-expanded], html:fullscreen) .scores{grid-area:scores;margin-bottom:0}
+  :is(html[data-expanded], html:fullscreen) .board{grid-area:board;align-self:start}
+  :is(html[data-expanded], html:fullscreen) .actions{grid-area:actions}
+  :is(html[data-expanded], html:fullscreen) .status{grid-area:status}
+  :is(html[data-expanded], html:fullscreen) .tile{font-size:clamp(16px,5dvh,34px)}
+  :is(html[data-expanded], html:fullscreen) .tile[data-digits="4"]{font-size:clamp(14px,4dvh,28px)}
+  :is(html[data-expanded], html:fullscreen) .tile:is([data-digits="5"],[data-digits="6"]){font-size:clamp(12px,3.3dvh,24px)}
+}
+html[data-expanded] .intro,
+html:fullscreen .intro{margin:14px 0}
+html[data-expanded] .intro h1,
+html:fullscreen .intro h1{font-size:clamp(50px,8vh,70px)}
+html[data-expanded] .status,
+html:fullscreen .status{margin-top:11px}
+.tile.spawn{animation-duration:170ms}
+.tile.merge{animation-duration:210ms}
+@media (max-width:380px){
+  .header-tools{gap:5px}
+  .theme{padding-inline:7px}
+  .theme .icon{display:none}
+}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="header">
+<div class="wordmark" aria-label="Still">still.</div>
+<div class="header-tools">
+<div class="themes" role="group" aria-label="Цветовая тема">
+<button class="theme" id="auto" type="button" aria-pressed="true" title="Следовать теме устройства" aria-label="Авто, тема устройства">Авто</button>
+<button class="theme" id="day" aria-pressed="false" title="Day Linen — дневная тема" aria-label="День, Day Linen"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>День</span></button>
+<button class="theme" id="night" aria-pressed="false" title="Night Cocoa — ночная тема" aria-label="Ночь, Night Cocoa"><svg class="icon" viewBox="0 0 24 24"><path d="M20.7 14.2A8.7 8.7 0 0 1 9.8 3.3 9 9 0 1 0 20.7 14.2Z"/></svg><span>Ночь</span></button>
+</div>
+<button class="fullscreen" id="fullscreen" type="button" aria-pressed="false" aria-label="На весь экран" title="На весь экран">
+  <svg class="icon expand-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+  <svg class="icon exit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></svg>
+</button>
+</div>
+</header>
+<section class="intro"><h1>2048<span class="period">.</span></h1><p class="tagline">В своём ритме</p></section>
+<section class="scores" aria-label="Результаты">
+<div class="score" id="scoreCard"><span class="score-label">Текущий счёт</span><strong id="score">0</strong></div>
+<div class="score"><span class="score-label">Личный рекорд</span><strong id="best">0</strong></div>
+</section>
+<section class="board" id="board" tabindex="0" aria-label="Игровое поле четыре на четыре. Используйте стрелки или свайпы.">
+<div class="surface" id="surface"><div class="tiles" id="tiles"></div></div>
+<div class="overlay" id="end" hidden>
+<small id="endLabel">Still</small><h2 id="endTitle"></h2><p id="endText"></p>
+<button class="btn primary" id="endPrimary"></button>
+<button class="btn secondary" id="endSecondary"></button>
+</div>
+</section>
+<div class="actions">
+<button class="btn primary" id="new"><svg class="icon" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 7M4 10V4m0 6h6"/></svg>Новая игра</button>
+<button class="btn secondary" id="undo"><svg class="icon" viewBox="0 0 24 24"><path d="m9 14-5-5 5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg>Отменить</button>
+<button class="btn secondary help" id="help" title="Как играть" aria-label="Как играть"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 4M12 17h.01"/></svg></button>
+</div>
+<div class="status"><span class="control-hint"><svg class="icon" viewBox="0 0 24 24"><path d="M4 10h16M4 15h16M8 5v14m8-14v14"/><rect x="2" y="3" width="20" height="18" rx="3"/></svg><span class="desktophint">Стрелки или WASD</span><span class="mobilehint">Проведи по полю</span></span><span id="saved">Прогресс сохранён</span></div>
+<div id="announce" role="status" aria-live="polite" class="sr-only"></div>
+</main>
+<dialog class="modal" id="confirm"><small>Новая партия</small><h2>Начать заново?</h2><p>Текущая партия будет завершена. Личный рекорд сохранится.</p><div class="actions"><button class="btn secondary" id="cancelNew">Остаться</button><button class="btn primary" id="confirmNew">Начать</button></div></dialog>
+<dialog class="modal" id="instructions"><small>В своём ритме</small><h2>Как играть</h2><p>Сдвигай плитки стрелками клавиатуры, клавишами WASD или свайпами. Две одинаковые плитки объединяются в одну с удвоенным числом.</p><p>Достигни 2048, а затем продолжай, если захочешь. Последний ход можно отменить.</p><button class="btn primary" id="closeHelp" style="width:100%">Понятно</button></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const KEY='still-2048-v1', fmt=n=>n.toLocaleString('ru-RU');
+const dirs=['left','right','up','down'];
+const empty=()=>Array(16).fill(0);
+function spawn(board, rng=Math.random){const free=[];board.forEach((v,i)=>{if(!v)free.push(i)});if(!free.length)return -1;const i=free[Math.floor(rng()*free.length)];board[i]=rng()<.9?2:4;return i}
+function plan(board,dir){
+ const next=empty(),motions=[],merged=[];let gain=0;
+ for(let line=0;line<4;line++){
+  const idx=Array.from({length:4},(_,n)=>dir==='left'?line*4+n:dir==='right'?line*4+3-n:dir==='up'?n*4+line:(3-n)*4+line);
+  const filled=idx.filter(i=>board[i]);let out=0;
+  for(let k=0;k<filled.length;k++){const a=filled[k],dest=idx[out++];let value=board[a];motions.push({from:a,to:dest});
+   if(k+1<filled.length&&board[filled[k+1]]===value){motions.push({from:filled[++k],to:dest});value*=2;gain+=value;merged.push(dest)}
+   next[dest]=value;
+  }
+ }
+ return {board:next,motions,merged,gain,changed:next.some((v,i)=>v!==board[i])}
+}
+function canMove(b){return dirs.some(d=>plan(b,d).changed)}
+function validBoard(b){return Array.isArray(b)&&b.length===16&&b.every(n=>Number.isSafeInteger(n)&&n>=0&&(n===0||n>=2&&Number.isInteger(Math.log2(n))))}
+function validSnapshot(s){return s&&validBoard(s.board)&&Number.isSafeInteger(s.score)&&s.score>=0&&typeof s.won==='boolean'}
+const themeModes = ['auto', 'day', 'night'];
+const deviceTheme = matchMedia('(prefers-color-scheme: dark)');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let state;
+let pendingMove = null;
+let overlayType = '';
+let storageOK = true;
+
+function fresh(best = 0, themeMode = 'auto') {
+ const board = empty();
+ spawn(board);
+ spawn(board);
+ return {board, score: 0, best, themeMode, won: false, undo: null};
+}
+function load() {
+ try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (validSnapshot(saved) && Number.isSafeInteger(saved.best) && saved.best >= 0) {
+   return {
+    board: saved.board,
+    score: saved.score,
+    best: Math.max(saved.best, saved.score),
+    won: saved.won,
+    themeMode: themeModes.includes(saved.themeMode) ? saved.themeMode : 'auto',
+    undo: validSnapshot(saved.undo) ? saved.undo : null,
+   };
+  }
+ } catch {
+  storageOK = false;
+ }
+ return fresh();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch(e){storageOK=false}$('saved').textContent=storageOK?'Прогресс сохранён':'Сохранение недоступно'}
+function theme() {
+ const mode = state.themeMode;
+ const effective = mode === 'auto' ? (deviceTheme.matches ? 'night' : 'day') : mode;
+ document.documentElement.dataset.theme = effective;
+ themeModes.forEach(option => $(option).setAttribute('aria-pressed', option === mode));
+ document.querySelector('meta[name="theme-color"]').content = effective === 'day' ? '#f7f3ed' : '#26221f';
+}
+function render(spawned=-1,merged=[],gain=0){
+ $('tiles').replaceChildren();
+ state.board.forEach((n,i)=>{if(!n)return;let tile=document.createElement('div');tile.className='tile'+(i===spawned?' spawn':merged.includes(i)?' merge':'');tile.dataset.v=n;tile.dataset.index=i;tile.dataset.digits=String(n).length;tile.style.setProperty('--r',Math.floor(i/4));tile.style.setProperty('--c',i%4);tile.textContent=n;$('tiles').append(tile)});
+ $('score').textContent=fmt(state.score);$('best').textContent=fmt(state.best);$('undo').disabled=!state.undo;
+ if(gain){$('scoreCard').querySelector('.gain')?.remove();const el=document.createElement('span');el.className='gain';el.textContent='+'+fmt(gain);$('scoreCard').append(el);setTimeout(()=>el.remove(),700)}
+ $('board').setAttribute('aria-label','Игровое поле. '+state.board.map((n,i)=>(i%4===0?'Ряд '+(Math.floor(i/4)+1)+': ':'')+(n||'пусто')).join(', ')+'. Используйте стрелки или свайпы.')
+}
+function setOverlay(type=''){overlayType=type;let el=$('end');el.hidden=!type;if(!type)return;const win=type==='win';$('endLabel').textContent=win?'Маленькая победа':'Партия завершена';$('endTitle').textContent=win?'Ты достиг 2048':'Хорошая партия';$('endText').textContent=win?'Можно продолжить и собрать больше.':'На поле больше нет доступных ходов.';$('endPrimary').textContent=win?'Продолжить':'Новая игра';$('endSecondary').textContent=win?'Новая игра':'Отменить ход';$('endSecondary').disabled=!win&&!state.undo;$('announce').textContent=$('endTitle').textContent}
+function checkEnd(){if(!state.won&&state.board.some(v=>v>=2048)){setOverlay('win')}else if(!canMove(state.board))setOverlay('loss');else setOverlay()}
+function settleMove() {
+ pendingMove?.finish(false);
+}
+
+function swipeDuration(distance, elapsed) {
+ const speed = distance / Math.max(1, elapsed);
+ if (speed >= 0.85 || (elapsed <= 85 && distance >= 32)) return 0;
+ return Math.round(105 + 70 * (1 - speed / 0.85));
+}
+
+function move(dir, duration = 125) {
+ settleMove();
+ if (overlayType || document.querySelector('dialog[open]')) return;
+
+ const next = plan(state.board, dir);
+ if (!next.changed) {
+  checkEnd();
+  return;
+ }
+
+ state.undo = {board: state.board.slice(), score: state.score, won: state.won};
+ state.board = next.board;
+ state.score += next.gain;
+ state.best = Math.max(state.best, state.score);
+ const spawned = spawn(state.board);
+
+ const finish = effects => {
+  render(effects ? spawned : -1, effects ? next.merged : [], effects ? next.gain : 0);
+  checkEnd();
+  $('announce').textContent = overlayType ? $('endTitle').textContent : 'Счёт ' + fmt(state.score);
+ };
+
+ if (!duration || reducedMotion.matches || typeof Element.prototype.animate !== 'function') {
+  finish(false);
+  save();
+  return;
+ }
+
+ const surface = $('surface');
+ const gap = parseFloat(getComputedStyle(surface).gap) || 0;
+ const step = (surface.clientWidth + gap) / 4;
+ const animations = [];
+ for (const {from, to} of next.motions) {
+  if (from === to) continue;
+  const tile = $('tiles').querySelector('[data-index="' + from + '"]');
+  if (!tile) continue;
+  tile.classList.remove('merge', 'spawn');
+  const x = (to % 4 - from % 4) * step;
+  const y = (Math.floor(to / 4) - Math.floor(from / 4)) * step;
+  animations.push(tile.animate(
+   [{transform: 'translate(0,0)'}, {transform: 'translate(' + x + 'px,' + y + 'px)'}],
+   {duration, easing: 'cubic-bezier(.22,.72,.24,1)', fill: 'forwards'},
+  ));
+ }
+
+ if (!animations.length) {
+  finish(true);
+  save();
+  return;
+ }
+
+ const motion = {
+  finish(effects) {
+   if (pendingMove !== motion) return;
+   pendingMove = null;
+   clearTimeout(deadline);
+   animations.forEach(animation => animation.cancel());
+   finish(effects);
+  },
+ };
+ const deadline = setTimeout(() => motion.finish(true), duration + 45);
+ pendingMove = motion;
+ animations.at(-1).onfinish = () => motion.finish(true);
+ $('undo').disabled = false;
+ save();
+}
+
+function undo(){settleMove();if(!state.undo)return;const prev=state.undo;state={...state,...prev,undo:null};setOverlay();save();render();checkEnd();$('announce').textContent='Последний ход отменён'}
+function reset(){settleMove();state=fresh(state.best,state.themeMode);setOverlay();save();render();$('announce').textContent='Новая партия'}
+function askNew(){settleMove();if(state.undo||state.score>0||state.board.filter(Boolean).length>2){$('confirm').showModal()}else reset()}
+
+const gameRoot = document.documentElement;
+const fullButton = $('fullscreen');
+function updateFullscreen() {
+ const expanded = Boolean(document.fullscreenElement) || gameRoot.hasAttribute('data-expanded');
+ const label = expanded ? 'Выйти из полноэкранного режима' : 'На весь экран';
+ fullButton.setAttribute('aria-pressed', expanded);
+ fullButton.setAttribute('aria-label', label);
+ fullButton.title = label;
+}
+fullButton.addEventListener('click', async () => {
+ settleMove();
+ if (document.fullscreenElement) {
+  await document.exitFullscreen();
+ } else if (gameRoot.hasAttribute('data-expanded')) {
+  gameRoot.removeAttribute('data-expanded');
+ } else {
+  try {
+   if (typeof gameRoot.requestFullscreen !== 'function') throw new Error('Fullscreen unavailable');
+   await gameRoot.requestFullscreen();
+  } catch {
+   gameRoot.setAttribute('data-expanded', '');
+  }
+ }
+ updateFullscreen();
+});
+document.addEventListener('fullscreenchange', updateFullscreen);
+
+document.addEventListener('keydown', event => {
+ if (document.querySelector('dialog[open]')) return;
+ if (event.key === 'Escape' && gameRoot.hasAttribute('data-expanded')) {
+  gameRoot.removeAttribute('data-expanded');
+  updateFullscreen();
+  return;
+ }
+ if (event.ctrlKey || event.metaKey || event.altKey) return;
+ const keys = {arrowleft:'left',a:'left',arrowright:'right',d:'right',arrowup:'up',w:'up',arrowdown:'down',s:'down',ф:'left',в:'right',ц:'up',ы:'down'};
+ const direction = keys[event.key.toLowerCase()];
+ if (!direction) return;
+ event.preventDefault();
+ move(direction);
+});
+
+let pointer = null;
+const board = $('board');
+board.addEventListener('pointerdown', event => {
+ if (overlayType || !event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
+ pointer = {id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp};
+ board.setPointerCapture(event.pointerId);
+});
+board.addEventListener('pointerup', event => {
+ if (pointer?.id !== event.pointerId) return;
+ const dx = event.clientX - pointer.x;
+ const dy = event.clientY - pointer.y;
+ const elapsed = event.timeStamp - pointer.time;
+ pointer = null;
+ const distance = Math.max(Math.abs(dx), Math.abs(dy));
+ if (distance < 23) return;
+ const direction = Math.abs(dx) >= Math.abs(dy)
+  ? (dx > 0 ? 'right' : 'left')
+  : (dy > 0 ? 'down' : 'up');
+ move(direction, swipeDuration(distance, elapsed));
+});
+board.addEventListener('pointercancel', () => {pointer = null});
+board.addEventListener('lostpointercapture', () => {pointer = null});
+themeModes.forEach(mode => $(mode).addEventListener('click', () => {
+ state.themeMode = mode;
+ theme();
+ save();
+}));
+if (typeof deviceTheme.addEventListener === 'function') deviceTheme.addEventListener('change', theme);
+else deviceTheme.addListener(theme);
+$('new').addEventListener('click',askNew);$('undo').addEventListener('click',undo);
+$('cancelNew').addEventListener('click',()=>$('confirm').close());$('confirmNew').addEventListener('click',()=>{$('confirm').close();reset()});
+$('help').addEventListener('click',()=>$('instructions').showModal());$('closeHelp').addEventListener('click',()=>$('instructions').close());
+$('endPrimary').addEventListener('click',()=>{if(overlayType==='win'){state.won=true;save();checkEnd()}else reset()});
+$('endSecondary').addEventListener('click',()=>{if(overlayType==='win')askNew();else undo()});
+for(let i=0;i<16;i++){let cell=document.createElement('div');cell.className='cell';cell.setAttribute('aria-hidden','true');$('surface').insertBefore(cell,$('tiles'))}
+state=load();theme();render();save();checkEnd();
+</script>
+</body>
+</html>
